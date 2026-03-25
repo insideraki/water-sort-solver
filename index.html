@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water Sort Solver — 試験管パズル 自動解法</title>
+<meta name="description" content="Water Sort Puzzleのスクリーンショットをアップロードするだけで最短解法を自動生成。">
+
+<!-- Google AdSense：発行後にこのコメントを実際のコードに差し替える -->
+<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0f14;
+    --panel: #111820;
+    --border: #1e2d3d;
+    --glow: #00e5ff;
+    --accent: #ff4560;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: #cde;
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+
+  h1 {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.7rem;
+    letter-spacing: 0.12em;
+    color: #e0f0ff;
+    margin-bottom: 4px;
+    text-shadow: 0 0 18px rgba(0,229,255,0.4);
+  }
+  .subtitle { font-size: 0.75rem; color: #3a6a8a; letter-spacing: 0.08em; margin-bottom: 20px; }
+
+  /* ─── Ad slot ─── */
+  .ad-top {
+    width: 100%;
+    max-width: 480px;
+    min-height: 90px;
+    background: #0d1620;
+    border: 1px dashed #1a3050;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2a4a6a;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    margin-bottom: 20px;
+  }
+
+  /* ─── Upload Zone ─── */
+  .upload-zone {
+    width: 100%;
+    max-width: 480px;
+    border: 2px dashed #2a4a6a;
+    border-radius: 14px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #0d1620;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag {
+    border-color: var(--glow);
+    background: #0d1e2e;
+    box-shadow: 0 0 20px rgba(0,229,255,0.1);
+  }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-icon { font-size: 2.4rem; margin-bottom: 10px; }
+  .upload-text { font-size: 0.9rem; color: #5a8aaa; line-height: 1.6; }
+  .upload-text strong { color: #90c0e0; }
+
+  .preview-wrap {
+    display: none;
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .preview-wrap img { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; }
+  .preview-clear {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: rgba(10,15,20,0.85);
+    border: 1px solid #2a4a6a;
+    color: #5a9aca;
+    font-size: 0.75rem;
+    font-family: 'Rajdhani', sans-serif;
+    padding: 4px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+  }
+  .preview-clear:hover { color: var(--accent); border-color: var(--accent); }
+
+  .btn-analyze {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    padding: 13px 36px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #0a5a7a, #0a7a9a);
+    color: #e0f8ff;
+    box-shadow: 0 0 16px rgba(0,200,255,0.3);
+    transition: all 0.15s;
+    margin-bottom: 28px;
+    display: none;
+  }
+  .btn-analyze:hover { box-shadow: 0 0 28px rgba(0,229,255,0.5); transform: translateY(-1px); }
+  .btn-analyze:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  .status-box {
+    display: none;
+    width: 100%;
+    max-width: 480px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    color: #5a9aba;
+  }
+  .status-box .ok  { color: #60e090; }
+  .status-box .err { color: var(--accent); }
+  .status-box .dim { color: #2a5a7a; }
+
+  #solverSection { display: none; width: 100%; max-width: 520px; }
+
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.72rem; color: #4a7a9a; }
+  .legend-dot  { width: 11px; height: 11px; border-radius: 3px; }
+
+  .progress-bar { width: 100%; height: 3px; background: #1a2a3a; border-radius: 2px; margin-bottom: 20px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--glow)); border-radius: 2px; transition: width 0.3s ease; }
+
+  .step-info {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 20px;
+    width: 100%; margin-bottom: 20px; text-align: center;
+  }
+  .step-counter { font-family: 'Rajdhani', sans-serif; font-size: 0.78rem; color: #3a6a8a; letter-spacing: 0.12em; margin-bottom: 6px; }
+  .step-desc    { font-size: 1rem; font-weight: 700; color: #d0eeff; line-height: 1.5; }
+  .step-desc .from { color: var(--accent); }
+  .step-desc .to   { color: var(--glow); }
+  .complete-msg    { font-family: 'Rajdhani', sans-serif; font-size: 1.2rem; letter-spacing: 0.1em; color: #80ffcc; text-shadow: 0 0 12px rgba(128,255,200,0.5); }
+
+  .tubes-grid { display: flex; flex-direction: column; align-items: center; gap: 20px; margin-bottom: 24px; }
+  .tubes-row  { display: flex; gap: 12px; justify-content: center; }
+
+  .tube-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .tube-label { font-family: 'Rajdhani', sans-serif; font-size: 0.82rem; color: #3a6a8a; letter-spacing: 0.1em; }
+  .tube {
+    width: 52px; height: 160px;
+    border: 2px solid #2a4a6a; border-top: none;
+    border-radius: 0 0 26px 26px;
+    overflow: hidden; display: flex; flex-direction: column;
+    background: #0d1822; position: relative; transition: box-shadow 0.2s;
+  }
+  .tube.highlight-from { box-shadow: 0 0 0 2px var(--accent), 0 0 16px rgba(255,69,96,0.45); border-color: var(--accent); }
+  .tube.highlight-to   { box-shadow: 0 0 0 2px var(--glow),   0 0 16px rgba(0,229,255,0.35); border-color: var(--glow); }
+  .layer { flex: 1; transition: background 0.3s; position: relative; }
+  .layer::after { content: ''; position: absolute; top: 0; left: 5px; right: 5px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 28px; }
+  .controls button {
+    font-family: 'Rajdhani', sans-serif; font-size: 0.95rem; font-weight: 700;
+    letter-spacing: 0.1em; padding: 10px 20px;
+    border: none; border-radius: 6px; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-prev  { background: #1a2a3a; color: #6a9ac0; border: 1px solid #2a4a6a; }
+  .btn-prev:hover  { background: #243550; color: #a0d0f0; }
+  .btn-next  { background: linear-gradient(135deg, #0a4a6a, #0a6a8a); color: #e0f8ff; box-shadow: 0 0 10px rgba(0,200,255,0.25); }
+  .btn-next:hover  { box-shadow: 0 0 18px rgba(0,229,255,0.45); transform: translateY(-1px); }
+  .btn-reset { background: #2a1a1a; color: #aa5060; border: 1px solid #4a2a2a; }
+  .btn-reset:hover { background: #3a2020; color: #e06070; }
+  .btn-new   { background: #1a2a1a; color: #60aa70; border: 1px solid #2a4a2a; }
+  .btn-new:hover   { background: #203020; color: #80e090; }
+
+  /* ─── Ad slot bottom ─── */
+  .ad-bottom {
+    width: 100%;
+    max-width: 480px;
+    min-height: 250px;
+    background: #0d1620;
+    border: 1px dashed #1a3050;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2a4a6a;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+  }
+</style>
+</head>
+<body>
+
+<h1>🧪 WATER SORT SOLVER</h1>
+<p class="subtitle">スクショをアップロードして自動解法</p>
+
+<!-- 広告スロット（上） -->
+<div class="ad-top">
+  <!-- AdSense コードをここに挿入 -->
+  AD SLOT (728×90 or レスポンシブ)
+</div>
+
+<!-- Upload -->
+<div class="upload-zone" id="uploadZone">
+  <input type="file" id="fileInput" accept="image/*">
+  <div class="upload-icon">📷</div>
+  <div class="upload-text">
+    <strong>スクショをドロップ</strong> またはタップして選択<br>
+    <span style="font-size:0.72rem;color:#2a5a7a;">PNG / JPG 対応</span>
+  </div>
+</div>
+
+<div class="preview-wrap" id="previewWrap">
+  <img id="previewImg" src="" alt="preview">
+  <button class="preview-clear" onclick="clearImage()">✕ 変更</button>
+</div>
+
+<button class="btn-analyze" id="btnAnalyze" onclick="analyze()">🔍 解析して解法を生成</button>
+
+<div class="status-box" id="statusBox"></div>
+
+<!-- Solver -->
+<div id="solverSection">
+  <div class="legend" id="legendEl"></div>
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+  <div class="step-info">
+    <div class="step-counter" id="stepCounter"></div>
+    <div class="step-desc"    id="stepDesc"></div>
+  </div>
+  <div class="tubes-grid" id="tubesGrid"></div>
+  <div class="controls">
+    <button class="btn-new"   onclick="newPuzzle()">📷 新しい画像</button>
+    <button class="btn-reset" onclick="resetSteps()">↺ リセット</button>
+    <button class="btn-prev"  onclick="prevStep()">◀ 戻る</button>
+    <button class="btn-next"  onclick="nextStep()">次へ ▶</button>
+  </div>
+</div>
+
+<!-- 広告スロット（下） -->
+<div class="ad-bottom">
+  <!-- AdSense コードをここに挿入 -->
+  AD SLOT (300×250 レクタングル)
+</div>
+
+<script>
+let imageBase64 = null;
+let imageMime   = 'image/png';
+let currentStep = 0;
+let SOLUTION    = [];
+let states      = [];
+let COLOR_MAP   = {};
+const CAPACITY  = 4;
+
+// ─── Upload ──────────────────────────────────────────
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('drag'); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+document.getElementById('fileInput').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+
+function loadFile(file) {
+  const reader = new FileReader();
+  imageMime = file.type || 'image/png';
+  reader.onload = ev => {
+    imageBase64 = ev.target.result.split(',')[1];
+    document.getElementById('previewImg').src = ev.target.result;
+    document.getElementById('previewWrap').style.display  = 'block';
+    document.getElementById('uploadZone').style.display   = 'none';
+    document.getElementById('btnAnalyze').style.display   = 'block';
+    document.getElementById('solverSection').style.display = 'none';
+    document.getElementById('statusBox').style.display    = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage() {
+  imageBase64 = null;
+  document.getElementById('previewWrap').style.display   = 'none';
+  document.getElementById('uploadZone').style.display    = 'block';
+  document.getElementById('btnAnalyze').style.display    = 'none';
+  document.getElementById('solverSection').style.display = 'none';
+  document.getElementById('statusBox').style.display     = 'none';
+  document.getElementById('fileInput').value = '';
+}
+function newPuzzle() { clearImage(); }
+
+function log(html) {
+  const box = document.getElementById('statusBox');
+  box.style.display = 'block';
+  box.innerHTML = html;
+}
+
+// ─── Analyze（プロキシ経由） ─────────────────────────
+async function analyze() {
+  if (!imageBase64) return;
+  const btn = document.getElementById('btnAnalyze');
+  btn.disabled = true;
+  log('<span class="dim">⏳ 試験管を解析中...</span>');
+
+  try {
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageBase64, imageMime })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+    log(`<span class="ok">✓ 解析完了 — ${data.tubes.length}本の試験管を検出</span>`);
+    buildColorMap(data.colorNames || {});
+    buildAndSolve(data.tubes);
+
+  } catch (e) {
+    log(`<span class="err">✗ エラー: ${e.message}</span>`);
+    btn.disabled = false;
+  }
+}
+
+// ─── Color ───────────────────────────────────────────
+const PRESET_CSS = {
+  red:'#c23028', orange:'#e88422', pink:'#e35e7a', green:'#1a6228',
+  brown:'#7a4b1c', crimson:'#7a1e37', purple:'#6a2a8a', yellow:'#d4c020',
+  blue:'#1a4a9a', lime:'#4ab030', teal:'#1a7a7a', gray:'#5a6a7a',
+};
+const FALLBACK_COLORS = ['#e05050','#e08030','#d0c030','#50c050','#30a0b0','#5060d0','#a040a0','#c04080','#80a040','#408060'];
+let fallbackIdx = 0;
+let _nameMap = {};
+
+function buildColorMap(nameMap) { COLOR_MAP = {}; fallbackIdx = 0; _nameMap = nameMap; }
+
+function getColor(key) {
+  if (!key) return { css: '#0d1822', jp: '' };
+  if (COLOR_MAP[key]) return COLOR_MAP[key];
+  const css = PRESET_CSS[key] || FALLBACK_COLORS[fallbackIdx++ % FALLBACK_COLORS.length];
+  const jp  = _nameMap[key] || key;
+  COLOR_MAP[key] = { css, jp };
+  return COLOR_MAP[key];
+}
+
+// ─── BFS ─────────────────────────────────────────────
+function topColor(tube) { return tube.length ? tube[tube.length-1] : null; }
+
+function isDone(state) {
+  return state.every(tube => {
+    if (!tube.length) return true;
+    if (tube.length !== CAPACITY) return false;
+    return new Set(tube).size === 1;
+  });
+}
+
+function getMoves(state) {
+  const moves = [], n = state.length;
+  for (let i = 0; i < n; i++) {
+    if (!state[i].length) continue;
+    const tc = topColor(state[i]);
+    let cnt = 0;
+    for (let k = state[i].length-1; k >= 0; k--) { if (state[i][k] === tc) cnt++; else break; }
+    if (state[i].length === CAPACITY && cnt === CAPACITY) continue;
+    for (let j = 0; j < n; j++) {
+      if (i === j || state[j].length >= CAPACITY) continue;
+      if (state[j].length && topColor(state[j]) !== tc) continue;
+      if (!state[j].length && cnt === state[i].length) continue;
+      moves.push([i, j]);
+    }
+  }
+  return moves;
+}
+
+function applyMove(state, i, j) {
+  const s = state.map(t => [...t]);
+  const tc = topColor(s[i]);
+  while (s[i].length && topColor(s[i]) === tc && s[j].length < CAPACITY) s[j].push(s[i].pop());
+  return s;
+}
+
+function bfsSolve(initial) {
+  const MAX = 200000;
+  const queue = [[initial, []]];
+  const visited = new Set([JSON.stringify(initial)]);
+  let nodes = 0;
+  while (queue.length) {
+    const [state, path] = queue.shift();
+    if (++nodes > MAX) return null;
+    if (isDone(state)) return path;
+    for (const [i, j] of getMoves(state)) {
+      const ns = applyMove(state, i, j);
+      const key = JSON.stringify(ns);
+      if (!visited.has(key)) { visited.add(key); queue.push([ns, [...path, [i+1, j+1]]]); }
+    }
+  }
+  return null;
+}
+
+function buildAndSolve(rawTubes) {
+  const initial = rawTubes.map(t => t.filter(c => c !== '' && c !== null).slice().reverse());
+  log('<span class="dim">⏳ BFS 解法を探索中...</span>');
+  setTimeout(() => {
+    const solution = bfsSolve(initial);
+    if (!solution) {
+      log('<span class="err">✗ 解法が見つかりませんでした（色の読み取りを確認してください）</span>');
+      document.getElementById('btnAnalyze').disabled = false;
+      return;
+    }
+    log(`<span class="ok">✓ 解法確定 — ${solution.length}手</span>`);
+    SOLUTION = solution;
+    states = [initial.map(t => [...t])];
+    for (const [f, t] of SOLUTION) states.push(applyMove(states[states.length-1], f-1, t-1));
+    currentStep = 0;
+    buildLegend(initial);
+    document.getElementById('solverSection').style.display = 'block';
+    render();
+  }, 50);
+}
+
+function buildLegend(initial) {
+  const keys = [...new Set(initial.flat().filter(Boolean))];
+  document.getElementById('legendEl').innerHTML = keys.map(k => {
+    const c = getColor(k);
+    return `<div class="legend-item"><div class="legend-dot" style="background:${c.css}"></div>${c.jp}</div>`;
+  }).join('');
+}
+
+// ─── Render ──────────────────────────────────────────
+function render() {
+  const grid = document.getElementById('tubesGrid');
+  const state = states[currentStep];
+  const total = SOLUTION.length;
+  let hFrom = -1, hTo = -1;
+  if (currentStep > 0) { hFrom = SOLUTION[currentStep-1][0]-1; hTo = SOLUTION[currentStep-1][1]-1; }
+
+  function makeTube(tube, i) {
+    const wrap = document.createElement('div'); wrap.className = 'tube-wrap';
+    const lbl = document.createElement('div'); lbl.className = 'tube-label'; lbl.textContent = `T${i+1}`; wrap.appendChild(lbl);
+    const el = document.createElement('div'); el.className = 'tube';
+    if (i === hFrom) el.classList.add('highlight-from');
+    if (i === hTo)   el.classList.add('highlight-to');
+    const slots = Array(CAPACITY).fill('');
+    tube.forEach((c, idx) => { slots[idx] = c; });
+    for (let s = CAPACITY-1; s >= 0; s--) {
+      const layer = document.createElement('div'); layer.className = 'layer';
+      layer.style.background = getColor(slots[s]).css; el.appendChild(layer);
+    }
+    wrap.appendChild(el); return wrap;
+  }
+
+  grid.innerHTML = '';
+  const initEmpty = new Set(states[0].map((t,i) => t.length === 0 ? i : -1).filter(i => i >= 0));
+  const filledIdx = [], emptyIdx = [];
+  state.forEach((t, i) => { if (initEmpty.has(i)) emptyIdx.push(i); else filledIdx.push(i); });
+
+  const topRow = document.createElement('div'); topRow.className = 'tubes-row';
+  filledIdx.forEach(i => topRow.appendChild(makeTube(state[i], i)));
+  grid.appendChild(topRow);
+
+  if (emptyIdx.length) {
+    const botRow = document.createElement('div'); botRow.className = 'tubes-row';
+    emptyIdx.forEach(i => botRow.appendChild(makeTube(state[i], i)));
+    grid.appendChild(botRow);
+  }
+
+  document.getElementById('stepCounter').textContent = `STEP ${currentStep} / ${total}`;
+  document.getElementById('progress').style.width = `${(currentStep / total) * 100}%`;
+  const desc = document.getElementById('stepDesc');
+  if (currentStep === 0) {
+    desc.innerHTML = '▶ 「次へ」で解法を1手ずつ確認';
+  } else if (currentStep === total) {
+    desc.innerHTML = '<span class="complete-msg">🎉 完成！全色ソート済み</span>';
+  } else {
+    const [f, t] = SOLUTION[currentStep-1];
+    const moved = states[currentStep-1][f-1];
+    const mc = moved.length ? getColor(moved[moved.length-1]) : { css:'#fff', jp:'?' };
+    desc.innerHTML = `<span class="from">T${f}</span> → <span class="to">T${t}</span>　<span style="color:${mc.css};font-weight:700">${mc.jp}</span> を注ぐ`;
+  }
+}
+
+function nextStep()  { if (currentStep < SOLUTION.length) { currentStep++; render(); } }
+function prevStep()  { if (currentStep > 0) { currentStep--; render(); } }
+function resetSteps(){ currentStep = 0; render(); }
+</script>
+</body>
+</html>
